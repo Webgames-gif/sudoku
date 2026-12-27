@@ -1,0 +1,2545 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>냥곰 스도쿠 (Nyang-Gom Sudoku) v1.0.1</title>
+  <style>
+    /* =========================================================================
+       냥곰 스도쿠 (Nyang-Gom Sudoku) v1.0.1 — Nyang-Gom Brain Series #2
+       - 100% Single-File Self-Contained HTML5 (Zero External CDN / Font Dependency)
+       - Cozy Warm Wood & Cream Brand Identity matching Nyang-Gom Omok
+       - Custom Illustrated SVG Nyang-Gom Mascot (4 Dynamic Expressions)
+       - Verified Unique-Solution Fast MRV Bitmask Sudoku Generator (5 Levels + Daily)
+       - Full Undo, Smart Pencil Notes (Auto-Cleanup), Unit Completion Wave + Marimba SFX
+       - 27-Rank Brain Ladder, Auto-Save, KO/EN i18n, Desktop Keyboard Support
+       - Voluntary Monetag Direct Link (https://uplcm.com/4/12502902)
+       - Supabase Global Leaderboard (sudoku_rankings) + All-5-Difficulty Clear Email
+       ========================================================================= */
+    :root {
+      --bg-a: #fff8ea;
+      --bg-b: #f3f7ed;
+      --wood-a: #f8e2bc;
+      --wood-b: #dfb87e;
+      --wood-border: #c59656;
+      --wood-line: #8f6537;
+      --wood-thin: #e2c89f;
+      --cell-bg: #fffdf7;
+      --cell-peer: #fef3d6;
+      --cell-same: #dbeafe;
+      --cell-sel: #fde68a;
+      --cell-err: #ffe4e6;
+      --ink: #4a3520;
+      --ink-soft: #8a6439;
+      --user-ink: #0369a1;
+      --hint-ink: #b45309;
+      --card-bg: rgba(255, 255, 255, 0.94);
+      --card-border: rgba(230, 198, 148, 0.85);
+      --emerald: #10b981;
+      --emerald-d: #059669;
+      --amber: #f59e0b;
+      --amber-d: #d97706;
+      --sky: #0ea5e9;
+      --sky-d: #0284c7;
+      --rose: #e11d48;
+      --purple: #8b5cf6;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      font-family: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 20% 10%, #fffdf5 0%, var(--bg-a) 45%, var(--bg-b) 100%);
+      color: var(--ink);
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+    }
+
+    .hidden { display: none !important; }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      color: inherit;
+      transition: transform 0.12s ease, box-shadow 0.15s ease, background-color 0.15s ease, opacity 0.15s ease;
+    }
+    button:active:not(:disabled) { transform: scale(0.95); }
+    button:disabled { opacity: 0.42; cursor: not-allowed; }
+
+    .game-shell {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 2px solid var(--card-border);
+      border-radius: 20px;
+      box-shadow: 0 10px 26px rgba(120, 82, 36, 0.12);
+    }
+
+    /* Top Utility Pills (Language & Sound kept cleanly in top-right) */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 8px 10px;
+    }
+    .top-group { display: flex; align-items: center; gap: 5px; }
+    .pill-btn {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      background: #fff7e6;
+      border: 1.5px solid #e2c391;
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+    .pill-btn:hover { background: #fef0d1; }
+    .pill-btn.lang { background: #eff6ff; border-color: #bfdbfe; color: #1d4ed8; }
+
+    /* ======================== LOBBY SCREEN ======================== */
+    .lobby-card {
+      padding: 16px 15px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      position: relative;
+      overflow: hidden;
+    }
+    .lobby-hero {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 4px;
+    }
+    .mascot-big { width: 88px; height: 88px; filter: drop-shadow(0 6px 10px rgba(130, 85, 35, 0.18)); }
+    .brand-tag {
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.9px;
+      color: var(--amber-d);
+      background: #fef3c7;
+      border: 1px solid #fcd34d;
+      padding: 2px 10px;
+      border-radius: 999px;
+    }
+    .lobby-title {
+      margin: 2px 0 0;
+      font-size: 24px;
+      font-weight: 900;
+      color: var(--ink);
+      letter-spacing: -0.5px;
+    }
+    .lobby-sub { margin: 0; font-size: 12px; font-weight: 700; color: var(--ink-soft); }
+
+    /* Player Rank & Streak Box */
+    .rank-box {
+      background: linear-gradient(135deg, #fffaf0 0%, #fef3d6 100%);
+      border: 1.5px solid #e6c68f;
+      border-radius: 15px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .rank-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .rank-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 13px;
+      font-weight: 900;
+      color: var(--ink);
+    }
+    .rank-chip {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 900;
+    }
+    .rank-stats {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--ink-soft);
+    }
+    .xp-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(143, 101, 55, 0.16);
+      overflow: hidden;
+    }
+    .xp-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #f59e0b, #10b981);
+      transition: width 0.35s ease;
+    }
+    .xp-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--ink-soft);
+    }
+
+    /* Continue Saved Game Button */
+    .btn-continue {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #0ea5e9, #0284c7);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 900;
+      box-shadow: 0 5px 14px rgba(2, 132, 199, 0.28);
+    }
+    .btn-continue span.sub { font-size: 11px; font-weight: 700; opacity: 0.92; }
+
+    /* Daily Challenge CTA */
+    .btn-daily {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 15px;
+      background: linear-gradient(135deg, #f59e0b 0%, #f97316 100%);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      text-align: left;
+      box-shadow: 0 6px 16px rgba(245, 158, 11, 0.34);
+    }
+    .btn-daily .d-title { font-size: 14px; font-weight: 900; }
+    .btn-daily .d-sub { font-size: 11px; font-weight: 700; opacity: 0.94; margin-top: 2px; }
+    .daily-stamp {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.24);
+      border: 1.5px solid rgba(255, 255, 255, 0.65);
+      font-size: 11px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    /* 5 Difficulty Grid */
+    .sec-label {
+      font-size: 11px;
+      font-weight: 900;
+      color: var(--ink-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .diff-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+    .diff-btn {
+      padding: 9px 4px 8px;
+      border-radius: 13px;
+      background: #fffaf0;
+      border: 1.5px solid #e5c998;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      position: relative;
+    }
+    .diff-btn:hover { background: #fef0d1; border-color: var(--amber); }
+    .diff-btn.cleared { border-color: var(--emerald); background: #ecfdf5; }
+    .diff-btn .d-ico { font-size: 16px; line-height: 1.1; }
+    .diff-btn .d-name { font-size: 11px; font-weight: 900; color: var(--ink); }
+    .diff-btn .d-best { font-size: 9px; font-weight: 800; color: var(--ink-soft); }
+    .diff-check {
+      position: absolute;
+      top: -5px;
+      right: -4px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--emerald);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid #fff;
+    }
+
+    .lobby-footer-btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .btn-soft {
+      padding: 10px 10px;
+      border-radius: 13px;
+      background: #fff7e6;
+      border: 1.5px solid #e2c391;
+      font-size: 12px;
+      font-weight: 900;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+    .btn-soft.emerald { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
+    .btn-soft.sky { background: #f0f9ff; border-color: #bae6fd; color: #075985; }
+    .ver-foot {
+      text-align: center;
+      font-size: 10px;
+      font-weight: 700;
+      color: #a07d54;
+      margin-top: -2px;
+    }
+
+    /* ======================== GAMEPLAY SCREEN ======================== */
+    .hud-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 7px 10px;
+    }
+    .hud-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 900;
+    }
+    .mode-pill {
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #fef3c7;
+      border: 1px solid #f59e0b;
+      color: #92400e;
+      font-size: 11px;
+      font-weight: 900;
+    }
+    .mode-pill.daily { background: #ffedd5; border-color: #ea580c; color: #9a3412; }
+    .timer-txt { font-variant-numeric: tabular-nums; color: var(--ink); font-size: 13px; }
+    .hearts-txt { color: var(--rose); font-size: 12px; letter-spacing: 1px; }
+
+    /* Live Mascot Cheer Bar */
+    .mascot-bar {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 6px 11px;
+    }
+    .mascot-mini { width: 38px; height: 38px; flex-shrink: 0; }
+    .speech-bubble {
+      flex: 1;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--ink);
+      background: #fff9eb;
+      border: 1.5px solid #ebd2a7;
+      border-radius: 12px;
+      padding: 6px 10px;
+      line-height: 1.3;
+      min-width: 0;
+    }
+    .speech-bubble.warn { background: #fff1f2; border-color: #fecdd3; color: #be123c; }
+    .speech-bubble.good { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
+
+    /* 9x9 Cozy Wood Sudoku Board */
+    .board-frame {
+      padding: 8px;
+      border-radius: 20px;
+      background: linear-gradient(145deg, var(--wood-a), var(--wood-b));
+      border: 2.5px solid var(--wood-border);
+      box-shadow: 0 10px 24px rgba(120, 82, 36, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+    }
+    #sudoku-grid {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      display: grid;
+      grid-template-columns: repeat(9, 1fr);
+      grid-template-rows: repeat(9, 1fr);
+      background: var(--wood-line);
+      border: 2.5px solid var(--wood-line);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .cell {
+      position: relative;
+      background: var(--cell-bg);
+      border-right: 1px solid var(--wood-thin);
+      border-bottom: 1px solid var(--wood-thin);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      font-size: clamp(18px, 5.4vw, 24px);
+      font-weight: 800;
+      color: var(--ink);
+      transition: background-color 0.1s ease;
+    }
+    .cell:active { transform: none !important; }
+    .cell.box-right { border-right: 2.5px solid var(--wood-line); }
+    .cell.box-bottom { border-bottom: 2.5px solid var(--wood-line); }
+    .cell.edge-right { border-right: none; }
+    .cell.edge-bottom { border-bottom: none; }
+
+    .cell.peer { background: var(--cell-peer); }
+    .cell.same-val { background: var(--cell-same); }
+    .cell.selected {
+      background: var(--cell-sel) !important;
+      box-shadow: inset 0 0 0 2.5px #d97706;
+      z-index: 2;
+    }
+    .cell.given { color: #3b2714; font-weight: 900; }
+    .cell.user { color: var(--user-ink); font-weight: 900; }
+    .cell.hinted { color: var(--hint-ink); font-weight: 900; }
+    .cell.error {
+      background: var(--cell-err) !important;
+      color: var(--rose) !important;
+      animation: cellShake 0.28s ease-in-out;
+    }
+    .cell.pop-in { animation: digitPop 0.18s cubic-bezier(0.2, 1.4, 0.4, 1); }
+    .cell.wave-done { animation: unitWave 0.55s ease-out; }
+
+    /* 3x3 Pencil Notes Grid Inside Cell */
+    .notes-grid {
+      position: absolute;
+      inset: 2px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      pointer-events: none;
+    }
+    .note-digit {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(8px, 2.3vw, 10px);
+      font-weight: 800;
+      color: #8a6439;
+      line-height: 1;
+    }
+    .note-digit.hl { color: #0284c7; font-weight: 900; }
+
+    /* Action Bar (Undo / Erase / Note / Hint) */
+    .action-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 7px;
+    }
+    .act-btn {
+      padding: 8px 4px;
+      border-radius: 14px;
+      background: var(--card-bg);
+      border: 1.5px solid var(--card-border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--ink);
+      position: relative;
+      box-shadow: 0 3px 10px rgba(120, 82, 36, 0.08);
+    }
+    .act-btn .ico { font-size: 17px; line-height: 1.1; }
+    .act-btn.note-on {
+      background: linear-gradient(135deg, #fef3c7, #fde68a);
+      border-color: #d97706;
+      color: #92400e;
+      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.25);
+    }
+    .act-btn.ad-hint {
+      background: linear-gradient(135deg, #10b981, #059669);
+      border-color: #047857;
+      color: #fff;
+    }
+    .act-badge {
+      position: absolute;
+      top: -5px;
+      right: -3px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 9px;
+      font-weight: 900;
+      background: #4a3520;
+      color: #fff;
+    }
+    .act-btn.note-on .act-badge { background: #d97706; }
+    .act-btn.ad-hint .act-badge { background: #fef08a; color: #064e3b; }
+
+    /* Number Keypad (1-9) */
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(9, 1fr);
+      gap: 5px;
+    }
+    .num-key {
+      padding: 8px 2px 6px;
+      border-radius: 13px;
+      background: linear-gradient(180deg, #ffffff 0%, #fff6e3 100%);
+      border: 1.5px solid #dfc08d;
+      box-shadow: 0 4px 0 #d4af73;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1px;
+      color: var(--ink);
+    }
+    .num-key:active:not(:disabled) {
+      transform: translateY(2px) scale(0.96);
+      box-shadow: 0 1px 0 #d4af73;
+    }
+    .num-key .n-big { font-size: clamp(18px, 5vw, 22px); font-weight: 900; line-height: 1.05; }
+    .num-key .n-rem { font-size: 9px; font-weight: 800; color: var(--ink-soft); }
+    .num-key.done {
+      background: #ecfdf5;
+      border-color: #a7f3d0;
+      box-shadow: none;
+      opacity: 0.45;
+    }
+    .num-key.done .n-rem { color: var(--emerald-d); font-weight: 900; }
+
+    /* Non-Intrusive Bottom Reward Ad Banner Slot (matches Nyang-Gom Omok) */
+    #ad-banner-slot {
+      width: 100%;
+      padding: 8px 11px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      text-align: left;
+      background: var(--card-bg);
+      border: 1.5px solid rgba(245, 158, 11, 0.5);
+      border-radius: 15px;
+      box-shadow: 0 4px 12px rgba(120, 82, 36, 0.08);
+    }
+    #ad-banner-slot:hover { background: #fffbeb; }
+    .ad-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .ad-pill-badge {
+      padding: 3px 6px;
+      border-radius: 6px;
+      background: #d1fae5;
+      color: #065f46;
+      font-size: 10px;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+    .ad-text-wrap { min-width: 0; }
+    #ad-banner-title {
+      font-size: 12px;
+      font-weight: 900;
+      color: #78350f;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #ad-banner-sub {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--ink-soft);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .ad-cta {
+      padding: 5px 10px;
+      border-radius: 9px;
+      background: var(--emerald);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 900;
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+
+    /* ======================== MODALS ======================== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(58, 38, 18, 0.62);
+      backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 390px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: #fffdf8;
+      border: 2.5px solid #e2be84;
+      border-radius: 24px;
+      padding: 18px 16px;
+      box-shadow: 0 22px 50px rgba(60, 35, 10, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      animation: modalPop 0.22s cubic-bezier(0.2, 1.2, 0.35, 1) forwards;
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .modal-title { margin: 0; font-size: 18px; font-weight: 900; color: var(--ink); }
+    .close-x {
+      width: 30px;
+      height: 30px;
+      border-radius: 10px;
+      background: #f5ead6;
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 900;
+    }
+    .stat-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+      width: 100%;
+    }
+    .stat-box {
+      background: #fff7e6;
+      border: 1.5px solid #ebd1a4;
+      border-radius: 13px;
+      padding: 8px 6px;
+      text-align: center;
+    }
+    .stat-box .lbl { font-size: 10px; font-weight: 800; color: var(--ink-soft); }
+    .stat-box .val { font-size: 16px; font-weight: 900; color: var(--ink); margin-top: 2px; }
+
+    .btn-primary {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 900;
+      box-shadow: 0 5px 14px rgba(234, 88, 12, 0.28);
+    }
+    .btn-emerald {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 900;
+      box-shadow: 0 5px 14px rgba(16, 185, 129, 0.28);
+    }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+
+    .nick-row {
+      display: flex;
+      gap: 6px;
+      width: 100%;
+    }
+    .nick-input {
+      flex: 1;
+      min-width: 0;
+      padding: 9px 11px;
+      border-radius: 12px;
+      border: 1.5px solid #dec08e;
+      background: #fff;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--ink);
+      outline: none;
+    }
+    .nick-input:focus { border-color: var(--amber); }
+    .btn-submit-rank {
+      padding: 9px 13px;
+      border-radius: 12px;
+      background: #0284c7;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .tab-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: #f6ecd8;
+      padding: 4px;
+      border-radius: 13px;
+    }
+    .tab-btn {
+      padding: 8px 6px;
+      border-radius: 10px;
+      background: transparent;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--ink-soft);
+    }
+    .tab-btn.active {
+      background: #fff;
+      color: var(--ink);
+      box-shadow: 0 2px 6px rgba(120, 82, 36, 0.12);
+    }
+    .rank-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 46dvh;
+      overflow-y: auto;
+    }
+    .rank-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: #fff9ee;
+      border: 1px solid #ebd4ac;
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .rank-row.top1 { background: #fef9c3; border-color: #facc15; }
+    .rank-row.top2 { background: #f1f5f9; border-color: #cbd5e1; }
+    .rank-row.top3 { background: #ffedd5; border-color: #fdba74; }
+    .rank-num { width: 24px; text-align: center; font-weight: 900; }
+    .rank-who { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .rank-val { color: #0369a1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    .guide-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 12px;
+      line-height: 1.55;
+      color: var(--ink);
+      background: #fff9ee;
+      border: 1.5px solid #ebd4ac;
+      border-radius: 14px;
+      padding: 12px;
+    }
+    .master-banner {
+      background: linear-gradient(135deg, #fef08a, #fde047);
+      border: 2px solid #ca8a04;
+      border-radius: 14px;
+      padding: 10px 12px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 900;
+      color: #713f12;
+    }
+
+    @keyframes digitPop {
+      0% { transform: scale(0.6); }
+      70% { transform: scale(1.14); }
+      100% { transform: scale(1); }
+    }
+    @keyframes cellShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-4px); }
+      75% { transform: translateX(4px); }
+    }
+    @keyframes unitWave {
+      0% { background: #fde68a; transform: scale(1.05); }
+      50% { background: #bbf7d0; }
+      100% { transform: scale(1); }
+    }
+    @keyframes modalPop {
+      from { transform: scale(0.94) translateY(8px); }
+      to { transform: scale(1) translateY(0); }
+    }
+
+    @media (max-width: 390px) {
+      body { padding: 4px; }
+      .game-shell { gap: 6px; }
+      .lobby-card { padding: 13px 12px; gap: 10px; }
+      .board-frame { padding: 6px; }
+      .keypad { gap: 3px; }
+      .num-key { padding: 7px 1px 5px; border-radius: 10px; }
+      .action-bar { gap: 5px; }
+      .act-btn { padding: 7px 2px; font-size: 10px; }
+      .diff-btn .d-name { font-size: 10px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ========================= 1. LOBBY SCREEN ========================= -->
+  <div id="lobby-screen" class="game-shell">
+    <div class="card lobby-card">
+      <div class="top-bar" style="padding:0;">
+        <span class="brand-tag" id="lbl-series-tag">🐾 냥곰 두뇌 시리즈 #2</span>
+        <div class="top-group">
+          <button id="btn-lobby-lang" class="pill-btn lang" type="button">🌐 KO</button>
+          <button id="btn-lobby-sound" class="pill-btn" type="button">🔊</button>
+        </div>
+      </div>
+
+      <div class="lobby-hero">
+        <div id="lobby-mascot" class="mascot-big"></div>
+        <h1 id="lobby-title" class="lobby-title">냥곰 스도쿠</h1>
+        <p id="lobby-sub" class="lobby-sub">매일 한 판! 따뜻한 두뇌 추리 퍼즐</p>
+      </div>
+
+      <div class="rank-box">
+        <div class="rank-top">
+          <div class="rank-badge">
+            <span id="lbl-my-rank">내 두뇌 급수</span>
+            <span id="lobby-rank-chip" class="rank-chip">18급</span>
+          </div>
+          <div class="rank-stats">
+            <span id="lobby-streak">🔥 0일 연속</span>
+            <span id="lobby-mastery">🏅 0/5 정복</span>
+          </div>
+        </div>
+        <div class="xp-track"><div id="lobby-xp-fill" class="xp-fill" style="width:0%;"></div></div>
+        <div class="xp-meta">
+          <span id="lobby-xp-text">0 XP</span>
+          <span id="lobby-next-rank">다음 승급: 17급</span>
+        </div>
+      </div>
+
+      <button id="btn-continue-game" class="btn-continue hidden" type="button">
+        <span id="lbl-continue-main">▶️ 이어서 풀기</span>
+        <span id="lbl-continue-sub" class="sub">초급 · 01:24</span>
+      </button>
+
+      <button id="btn-daily-play" class="btn-daily" type="button">
+        <div>
+          <div id="lbl-daily-title" class="d-title">📅 오늘의 데일리 스도쿠</div>
+          <div id="lbl-daily-sub" class="d-sub">전 세계 동일 문제 · 최단 기록 랭킹 도전!</div>
+        </div>
+        <span id="daily-stamp" class="daily-stamp">오늘 도전</span>
+      </button>
+
+      <div class="sec-label">
+        <span id="lbl-diff-sec">🎯 난이도 선택 (유일해 검증 퍼즐)</span>
+        <span id="lbl-diff-hint">5단계 정복 시 마스터 달성!</span>
+      </div>
+      <div id="diff-grid" class="diff-grid"></div>
+
+      <div class="lobby-footer-btns">
+        <button id="btn-open-ranking" class="btn-soft sky" type="button">🏆 <span id="lbl-rank-btn">글로벌 랭킹</span></button>
+        <button id="btn-open-guide" class="btn-soft emerald" type="button">📖 <span id="lbl-guide-btn">규칙 & 팁</span></button>
+      </div>
+
+      <div class="ver-foot">Nyang-Gom Sudoku · v1.0.1</div>
+    </div>
+  </div>
+
+  <!-- ========================= 2. GAMEPLAY SCREEN ========================= -->
+  <div id="game-screen" class="game-shell hidden">
+    <div class="card hud-strip">
+      <div class="top-group">
+        <button id="btn-back-lobby" class="pill-btn" type="button">← <span id="lbl-home">홈</span></button>
+        <span id="game-mode-pill" class="mode-pill">입문</span>
+      </div>
+      <div class="hud-meta">
+        <span id="game-timer" class="timer-txt">⏱️ 00:00</span>
+        <span id="game-hearts" class="hearts-txt">❤️❤️❤️</span>
+      </div>
+      <div class="top-group">
+        <button id="btn-game-lang" class="pill-btn lang" type="button">🌐 KO</button>
+        <button id="btn-game-sound" class="pill-btn" type="button">🔊</button>
+      </div>
+    </div>
+
+    <div class="card mascot-bar">
+      <div id="game-mascot" class="mascot-mini"></div>
+      <div id="mascot-speech" class="speech-bubble">빈칸을 고르고 아래 숫자를 톡 눌러보세요! ✏️</div>
+    </div>
+
+    <div class="board-frame">
+      <div id="sudoku-grid" role="grid" aria-label="Sudoku Board"></div>
+    </div>
+
+    <div class="action-bar">
+      <button id="btn-undo" class="act-btn" type="button">
+        <span class="ico">↩️</span>
+        <span id="lbl-undo">되돌리기</span>
+      </button>
+      <button id="btn-erase" class="act-btn" type="button">
+        <span class="ico">🧹</span>
+        <span id="lbl-erase">지우기</span>
+      </button>
+      <button id="btn-note" class="act-btn" type="button">
+        <span id="note-badge" class="act-badge">OFF</span>
+        <span class="ico">✏️</span>
+        <span id="lbl-note">메모</span>
+      </button>
+      <button id="btn-hint" class="act-btn" type="button">
+        <span id="hint-badge" class="act-badge">2</span>
+        <span class="ico" id="hint-ico">💡</span>
+        <span id="lbl-hint">힌트</span>
+      </button>
+    </div>
+
+    <div id="keypad" class="keypad"></div>
+
+    <!-- Non-Intrusive Voluntary Reward Ad Banner -->
+    <button id="ad-banner-slot" type="button">
+      <div class="ad-left">
+        <span id="ad-pill-label" class="ad-pill-badge">보상</span>
+        <div class="ad-text-wrap">
+          <div id="ad-banner-title">🎁 광고 보고 힌트 +2 받기</div>
+          <div id="ad-banner-sub">짧은 광고 시청 후 즉시 충전돼요!</div>
+        </div>
+      </div>
+      <span id="ad-cta-label" class="ad-cta">받기 ›</span>
+    </button>
+  </div>
+
+  <!-- ========================= 3. VICTORY MODAL ========================= -->
+  <div id="modal-win" class="modal-overlay hidden">
+    <div class="modal-card" style="text-align:center;align-items:center;">
+      <div id="win-mascot" class="mascot-big"></div>
+      <div>
+        <h2 id="win-title" class="modal-title" style="font-size:22px;">🎉 퍼즐 클리어!</h2>
+        <div id="win-sub" style="font-size:12px;font-weight:800;color:var(--ink-soft);margin-top:3px;">입문 클리어 · +40 XP 획득!</div>
+      </div>
+
+      <div id="win-master-banner" class="master-banner hidden">
+        👑 5단계 전 난이도 완전 정복! 마스터 칭호 획득!
+      </div>
+
+      <div class="stat-grid-3">
+        <div class="stat-box">
+          <div id="lbl-win-time" class="lbl">클리어 타임</div>
+          <div id="win-time" class="val">02:15</div>
+        </div>
+        <div class="stat-box">
+          <div id="lbl-win-miss" class="lbl">실수</div>
+          <div id="win-miss" class="val">0회</div>
+        </div>
+        <div class="stat-box">
+          <div id="lbl-win-rank" class="lbl">현재 급수</div>
+          <div id="win-rank" class="val">17급</div>
+        </div>
+      </div>
+
+      <div style="width:100%;text-align:left;">
+        <div id="lbl-rank-reg" style="font-size:11px;font-weight:800;color:var(--ink-soft);margin-bottom:5px;">🏆 글로벌 랭킹에 기록 등록하기</div>
+        <div class="nick-row">
+          <input id="input-nickname" class="nick-input" type="text" maxlength="16" placeholder="닉네임 입력 (예: 치즈냥이)" />
+          <button id="btn-submit-rank" class="btn-submit-rank" type="button">등록</button>
+        </div>
+        <div id="rank-submit-msg" style="font-size:11px;font-weight:800;color:var(--emerald-d);margin-top:4px;min-height:15px;"></div>
+      </div>
+
+      <button id="btn-win-next" class="btn-primary" type="button">⚔️ 다음 난이도 도전</button>
+      <div class="row-2">
+        <button id="btn-win-replay" class="btn-soft" type="button">🔄 새 퍼즐</button>
+        <button id="btn-win-home" class="btn-soft emerald" type="button">🏠 홈으로</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================= 4. GAME OVER MODAL (3 MISTAKES) ========================= -->
+  <div id="modal-lose" class="modal-overlay hidden">
+    <div class="modal-card" style="text-align:center;align-items:center;border-color:#fda4af;">
+      <div id="lose-mascot" class="mascot-big"></div>
+      <div>
+        <h2 id="lose-title" class="modal-title" style="font-size:21px;color:var(--rose);">하트를 모두 사용했어요!</h2>
+        <p id="lose-sub" style="margin:4px 0 0;font-size:12px;font-weight:700;color:var(--ink-soft);">실수 3회에 도달했습니다. 하트를 회복해 이어서 풀거나 새로 도전할 수 있어요.</p>
+      </div>
+      <button id="btn-ad-revive" class="btn-emerald" type="button">📺 광고 보고 하트 회복 & 이어하기</button>
+      <div class="row-2">
+        <button id="btn-lose-retry" class="btn-soft" type="button">🔄 다시 풀기</button>
+        <button id="btn-lose-home" class="btn-soft" type="button">🏠 홈으로</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================= 5. RANKING MODAL ========================= -->
+  <div id="modal-ranking" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="rank-modal-title" class="modal-title">🏆 글로벌 랭킹</h3>
+        <button id="btn-close-ranking" class="close-x" type="button">✕</button>
+      </div>
+      <div class="tab-row">
+        <button id="tab-daily" class="tab-btn active" type="button">📅 오늘의 데일리</button>
+        <button id="tab-overall" class="tab-btn" type="button">👑 종합 급수 랭킹</button>
+      </div>
+      <div id="rank-source-note" style="font-size:10px;font-weight:800;color:var(--ink-soft);text-align:center;"></div>
+      <div id="rank-list" class="rank-list"></div>
+    </div>
+  </div>
+
+  <!-- ========================= 6. GUIDE MODAL ========================= -->
+  <div id="modal-guide" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="guide-modal-title" class="modal-title">📖 냥곰 스도쿠 가이드</h3>
+        <button id="btn-close-guide" class="close-x" type="button">✕</button>
+      </div>
+      <div id="guide-body" class="guide-list"></div>
+      <button id="btn-guide-ok" class="btn-primary" type="button">확인했어요!</button>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // =========================================================================
+      // 0. CONSTANTS, SUPABASE & MONETAG CONFIG
+      // =========================================================================
+      const GAME_VERSION = 'v1.0.1';
+      const MONETAG_DIRECT_LINK = 'https://uplcm.com/4/12502902';
+      const SUPABASE_URL = 'https://srlqsqgryudkcnujisek.supabase.co';
+      const SUPABASE_KEY = 'sb_publishable_JKTOMDWCgjEBtT51xUL1Ww_0bypYP6A';
+      const CLEAR_NOTIFY_EMAIL = 'buyg684@gmail.com';
+      const CLEAR_NOTIFY_FLAG = 'nyanggom_sudoku_v1_0_0_master_sent';
+
+      const STORAGE_PROFILE = 'nyanggom_sudoku_profile_v1';
+      const STORAGE_ACTIVE = 'nyanggom_sudoku_active_v1';
+      const STORAGE_LOCAL_RANK = 'nyanggom_sudoku_local_rank_v1';
+
+      const DIFF_CONFIG = [
+        { id: 'easy',   icon: '🌱', clues: 38, xp: 35,  color: '#10b981' },
+        { id: 'normal', icon: '🍀', clues: 33, xp: 60,  color: '#0ea5e9' },
+        { id: 'hard',   icon: '🔥', clues: 28, xp: 95,  color: '#f59e0b' },
+        { id: 'expert', icon: '💎', clues: 25, xp: 140, color: '#8b5cf6' },
+        { id: 'master', icon: '👑', clues: 22, xp: 210, color: '#e11d48' }
+      ];
+
+      // 27-tier Nyang-Gom Brain Rank Ladder (18급 -> 1급 -> 1단 -> 9단)
+      const RANKS = [
+        { ko: '18급', en: '18 Kyu', xp: 0 },
+        { ko: '17급', en: '17 Kyu', xp: 35 },
+        { ko: '16급', en: '16 Kyu', xp: 80 },
+        { ko: '15급', en: '15 Kyu', xp: 135 },
+        { ko: '14급', en: '14 Kyu', xp: 200 },
+        { ko: '13급', en: '13 Kyu', xp: 280 },
+        { ko: '12급', en: '12 Kyu', xp: 375 },
+        { ko: '11급', en: '11 Kyu', xp: 485 },
+        { ko: '10급', en: '10 Kyu', xp: 610 },
+        { ko: '9급',  en: '9 Kyu',  xp: 750 },
+        { ko: '8급',  en: '8 Kyu',  xp: 910 },
+        { ko: '7급',  en: '7 Kyu',  xp: 1090 },
+        { ko: '6급',  en: '6 Kyu',  xp: 1290 },
+        { ko: '5급',  en: '5 Kyu',  xp: 1510 },
+        { ko: '4급',  en: '4 Kyu',  xp: 1760 },
+        { ko: '3급',  en: '3 Kyu',  xp: 2040 },
+        { ko: '2급',  en: '2 Kyu',  xp: 2350 },
+        { ko: '1급',  en: '1 Kyu',  xp: 2700 },
+        { ko: '1단',  en: '1 Dan',  xp: 3100 },
+        { ko: '2단',  en: '2 Dan',  xp: 3550 },
+        { ko: '3단',  en: '3 Dan',  xp: 4050 },
+        { ko: '4단',  en: '4 Dan',  xp: 4600 },
+        { ko: '5단',  en: '5 Dan',  xp: 5200 },
+        { ko: '6단',  en: '6 Dan',  xp: 5900 },
+        { ko: '7단',  en: '7 Dan',  xp: 6700 },
+        { ko: '8단',  en: '8 Dan',  xp: 7600 },
+        { ko: '9단',  en: '9 Dan',  xp: 8600 }
+      ];
+
+      // =========================================================================
+      // 1. i18n DICTIONARY (KO / EN)
+      // =========================================================================
+      let currentLang = (() => {
+        try {
+          const saved = localStorage.getItem('nyanggom_sudoku_lang');
+          if (saved === 'ko' || saved === 'en') return saved;
+        } catch (_) {}
+        return (navigator.language || 'ko').toLowerCase().startsWith('ko') ? 'ko' : 'en';
+      })();
+
+      const TR = {
+        ko: {
+          title: '냥곰 스도쿠',
+          seriesTag: '🐾 냥곰 두뇌 시리즈 #2',
+          sub: '매일 한 판! 따뜻한 두뇌 추리 퍼즐',
+          myRank: '내 두뇌 급수',
+          streak: (d) => `🔥 ${d}일 연속`,
+          mastery: (c) => `🏅 ${c}/5 정복`,
+          nextRank: (r, rem) => `다음 승급: ${r} (${rem} XP 남음)`,
+          maxRank: '🏆 최고 단수(9단) 달성!',
+          continueMain: '▶️ 이어서 풀기',
+          dailyTitle: '📅 오늘의 데일리 스도쿠',
+          dailySub: (dt) => `${dt} · 전 세계 동일 문제 최단 기록 경쟁!`,
+          dailyTodo: '오늘 도전',
+          dailyDone: '오늘 완료 ✓',
+          diffSec: '🎯 난이도 선택 (유일해 검증 퍼즐)',
+          diffHint: '5단계 정복 시 마스터 달성!',
+          diffs: { easy: '입문', normal: '초급', hard: '중급', expert: '고급', master: '마스터', daily: '데일리' },
+          rankBtn: '글로벌 랭킹',
+          guideBtn: '규칙 & 팁',
+          home: '홈',
+          undo: '되돌리기',
+          erase: '지우기',
+          note: '메모',
+          hint: '힌트',
+          adHint: '광고 +2',
+          adPill: '보상',
+          adBannerTitle: '🎁 광고 보고 힌트 +2 받기',
+          adBannerSub: '짧은 광고 시청 후 즉시 충전돼요!',
+          adCta: '받기 ›',
+          speechStart: '빈칸을 고르고 아래 숫자를 톡 눌러보세요! ✏️',
+          speechDaily: '오늘의 데일리 문제! 전 세계 유저와 기록을 겨뤄봐요! 🔥',
+          speechGood: ['좋아요! 깔끔한 추리예요 ✨', '정답! 감각이 날카로운데요? 🐾', '척척 채워지네요! 최고예요 👍'],
+          speechLine: '한 줄 완성! 정말 멋져요! 🎉',
+          speechOops: '앗! 가로·세로·3×3 박스에 겹치는 숫자예요 💦',
+          speechNoteOn: '메모 모드 ON! 후보 숫자를 편하게 적어두세요 ✏️',
+          speechNoteOff: '메모 모드 OFF! 이제 정답 숫자를 입력해요 🔢',
+          speechHint: (r, c, v) => `💡 힌트! (${r}행 ${c}열) 정답은 ${v}이에요!`,
+          speechAdHint: '💡 힌트 2개가 충전되었어요! 다시 도전해 봐요!',
+          speechRevive: '❤️ 하트가 모두 회복됐어요! 천천히 이어서 풀어요!',
+          winTitle: '🎉 퍼즐 클리어!',
+          winSub: (mode, xp, up) => `${mode} 클리어 · +${xp} XP 획득!${up ? ` 🎊 ${up} 승급!` : ''}`,
+          masterBanner: '👑 입문~마스터 5단계 완전 정복! 마스터 칭호 획득!',
+          winTime: '클리어 타임',
+          winMiss: '실수',
+          winRank: '현재 급수',
+          missUnit: (n) => `${n}회`,
+          rankReg: '🏆 글로벌 랭킹에 기록 등록하기',
+          nickPh: '닉네임 입력 (예: 치즈냥이)',
+          register: '등록',
+          registered: '✅ 랭킹 등록 완료!',
+          regNeedNick: '닉네임을 1~16자로 입력해 주세요.',
+          regLocalOnly: '✅ 로컬 랭킹에 저장됨 (서버 테이블 준비 후 글로벌 자동 반영)',
+          nextDiff: '⚔️ 다음 난이도 도전',
+          newPuzzle: '🔄 새 퍼즐',
+          goHome: '🏠 홈으로',
+          loseTitle: '하트를 모두 사용했어요!',
+          loseSub: '실수 3회에 도달했습니다. 광고 보고 하트를 회복해 바로 이어 풀거나 새로 도전할 수 있어요.',
+          adRevive: '📺 광고 보고 하트 회복 & 이어하기',
+          retry: '🔄 다시 풀기',
+          adWait: (s) => `⏳ 보상 확인 중 (${s}s)`,
+          rankTitle: '🏆 글로벌 랭킹',
+          tabDaily: '📅 오늘의 데일리',
+          tabOverall: '👑 종합 급수 랭킹',
+          rankLive: '🌐 실시간 글로벌 랭킹 (Supabase)',
+          rankLocal: '📱 기기 로컬 랭킹 (오프라인/대기 모드)',
+          rankEmpty: '아직 등록된 기록이 없어요! 첫 1위의 주인공이 되어보세요 🏆',
+          guideTitle: '📖 냥곰 스도쿠 가이드',
+          guideOk: '확인했어요!',
+          guideHtml: `
+            <div><b>1. 기본 규칙:</b> 가로 9칸, 세로 9칸, 3×3 작은 상자 안에 <b>1~9 숫자</b>가 겹치지 않게 한 번씩만 들어가면 완성!</div>
+            <div><b>2. 메모(✏️) 활용:</b> 확실하지 않은 칸은 <b>메모 ON</b>으로 후보 숫자를 적어두세요. 정답을 넣으면 같은 줄·상자의 중복 메모는 자동으로 정리됩니다!</div>
+            <div><b>3. 숫자 키패드 팁:</b> 숫자 아래 작은 숫자는 남은 개수이며, 9개를 다 채운 숫자는 자동으로 완료(✓) 표시됩니다.</div>
+            <div><b>4. 오늘의 데일리:</b> 매일 전 세계 유저에게 같은 문제가 출제됩니다. 연속 출석과 최단 클리어 타임으로 1위에 도전해 보세요!</div>`
+        },
+        en: {
+          title: 'Nyang-Gom Sudoku',
+          seriesTag: '🐾 Nyang-Gom Brain Series #2',
+          sub: 'Daily cozy logic puzzle for sharp minds',
+          myRank: 'Brain Rank',
+          streak: (d) => `🔥 ${d}d Streak`,
+          mastery: (c) => `🏅 ${c}/5 Cleared`,
+          nextRank: (r, rem) => `Next: ${r} (${rem} XP left)`,
+          maxRank: '🏆 Max 9 Dan Achieved!',
+          continueMain: '▶️ Continue Game',
+          dailyTitle: '📅 Today’s Daily Sudoku',
+          dailySub: (dt) => `${dt} · Same puzzle worldwide — race the clock!`,
+          dailyTodo: 'Play Today',
+          dailyDone: 'Cleared ✓',
+          diffSec: '🎯 Select Difficulty (Unique Solution Verified)',
+          diffHint: 'Clear all 5 for Master Title!',
+          diffs: { easy: 'Easy', normal: 'Normal', hard: 'Hard', expert: 'Expert', master: 'Master', daily: 'Daily' },
+          rankBtn: 'Leaderboard',
+          guideBtn: 'How to Play',
+          home: 'Home',
+          undo: 'Undo',
+          erase: 'Erase',
+          note: 'Notes',
+          hint: 'Hint',
+          adHint: 'Ad +2',
+          adPill: 'REWARD',
+          adBannerTitle: '🎁 Watch Ad for +2 Hints',
+          adBannerSub: 'Instant recharge after a short sponsor view!',
+          adCta: 'Get ›',
+          speechStart: 'Tap an empty cell and pick a number below! ✏️',
+          speechDaily: 'Daily Challenge! Beat the clock for global top rank! 🔥',
+          speechGood: ['Nice deduction! ✨', 'Spot on! Sharp mind! 🐾', 'Smooth progress! Keep going 👍'],
+          speechLine: 'Unit completed! Awesome job! 🎉',
+          speechOops: 'Oops! That digit conflicts in row, column, or 3×3 box 💦',
+          speechNoteOn: 'Notes ON! Mark candidate numbers freely ✏️',
+          speechNoteOff: 'Notes OFF! Ready to place final digits 🔢',
+          speechHint: (r, c, v) => `💡 Hint! Row ${r}, Col ${c} is ${v}!`,
+          speechAdHint: '💡 +2 Hints recharged! Let’s solve it!',
+          speechRevive: '❤️ Hearts restored! Continue right where you left off!',
+          winTitle: '🎉 Puzzle Cleared!',
+          winSub: (mode, xp, up) => `${mode} Cleared · +${xp} XP!${up ? ` 🎊 Promoted to ${up}!` : ''}`,
+          masterBanner: '👑 All 5 Difficulties Conquered! Grand Master Unlocked!',
+          winTime: 'Clear Time',
+          winMiss: 'Mistakes',
+          winRank: 'Brain Rank',
+          missUnit: (n) => `${n}`,
+          rankReg: '🏆 Submit Score to Global Leaderboard',
+          nickPh: 'Enter nickname (e.g. CheeseCat)',
+          register: 'Submit',
+          registered: '✅ Score submitted to leaderboard!',
+          regNeedNick: 'Please enter a nickname (1–16 chars).',
+          regLocalOnly: '✅ Saved locally (auto-syncs when online)',
+          nextDiff: '⚔️ Next Difficulty',
+          newPuzzle: '🔄 New Puzzle',
+          goHome: '🏠 Home',
+          loseTitle: 'Out of Hearts!',
+          loseSub: 'You reached 3 mistakes. Restore hearts via ad to keep playing or start fresh.',
+          adRevive: '📺 Watch Ad to Restore Hearts & Continue',
+          retry: '🔄 Retry',
+          adWait: (s) => `⏳ Verifying (${s}s)`,
+          rankTitle: '🏆 Global Leaderboard',
+          tabDaily: '📅 Today’s Daily',
+          tabOverall: '👑 Top Brain Ranks',
+          rankLive: '🌐 Live Global Ranking (Supabase)',
+          rankLocal: '📱 Local Device Ranking (Offline Fallback)',
+          rankEmpty: 'No scores yet — be the first #1 champion! 🏆',
+          guideTitle: '📖 Nyang-Gom Sudoku Guide',
+          guideOk: 'Got it!',
+          guideHtml: `
+            <div><b>1. Core Rule:</b> Fill every row, column, and 3×3 box with digits <b>1–9</b> with no repeats.</div>
+            <div><b>2. Smart Notes (✏️):</b> Toggle Notes to jot down candidates. Placing a valid digit auto-clears matching notes in the same row, column, and box!</div>
+            <div><b>3. Keypad Counter:</b> The small number under each key shows how many are left. Completed digits auto-mark ✓.</div>
+            <div><b>4. Daily Challenge:</b> Everyone worldwide gets the exact same puzzle each day — build your streak and top the speed board!</div>`
+        }
+      };
+      const T = () => TR[currentLang] || TR.ko;
+
+      // =========================================================================
+      // 2. CUSTOM ILLUSTRATED SVG NYANG-GOM MASCOT (4 EXPRESSIONS)
+      // =========================================================================
+      function renderMascotSVG(mood = 'happy') {
+        const blush = mood === 'oops' ? '#fb7185' : '#fda4af';
+        const eyeL = mood === 'cheer'
+          ? '<path d="M34 52 Q40 44 46 52" fill="none" stroke="#4a3520" stroke-width="3.4" stroke-linecap="round"/>'
+          : mood === 'oops'
+            ? '<path d="M35 46 L44 54 M44 46 L35 54" stroke="#4a3520" stroke-width="3" stroke-linecap="round"/>'
+            : mood === 'think'
+              ? '<circle cx="40" cy="49" r="4.2" fill="#4a3520"/><circle cx="41.4" cy="47.5" r="1.4" fill="#fff"/>'
+              : '<circle cx="40" cy="50" r="4.5" fill="#4a3520"/><circle cx="41.5" cy="48.3" r="1.6" fill="#fff"/>';
+        const eyeR = mood === 'cheer'
+          ? '<path d="M54 52 Q60 44 66 52" fill="none" stroke="#4a3520" stroke-width="3.4" stroke-linecap="round"/>'
+          : mood === 'oops'
+            ? '<path d="M56 46 L65 54 M65 46 L56 54" stroke="#4a3520" stroke-width="3" stroke-linecap="round"/>'
+            : mood === 'think'
+              ? '<circle cx="60" cy="49" r="4.2" fill="#4a3520"/><circle cx="61.4" cy="47.5" r="1.4" fill="#fff"/>'
+              : '<circle cx="60" cy="50" r="4.5" fill="#4a3520"/><circle cx="61.5" cy="48.3" r="1.6" fill="#fff"/>';
+        const mouth = mood === 'cheer'
+          ? '<path d="M43 60 Q50 70 57 60 Z" fill="#f43f5e" stroke="#4a3520" stroke-width="2.2" stroke-linejoin="round"/>'
+          : mood === 'oops'
+            ? '<ellipse cx="50" cy="63" rx="4.5" ry="5.5" fill="#f43f5e" stroke="#4a3520" stroke-width="2.2"/>'
+            : mood === 'think'
+              ? '<path d="M45 62 Q50 59 55 62" fill="none" stroke="#4a3520" stroke-width="2.4" stroke-linecap="round"/>'
+              : '<path d="M42 59 Q46 65 50 60 Q54 65 58 59" fill="none" stroke="#4a3520" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>';
+        const extra = mood === 'oops'
+          ? '<path d="M77 38 Q82 47 77 52 Q72 47 77 38 Z" fill="#38bdf8" stroke="#0284c7" stroke-width="1.4"/>'
+          : mood === 'cheer'
+            ? '<g fill="#f59e0b"><path d="M16 26 L19 19 L22 26 L29 29 L22 32 L19 39 L16 32 L9 29 Z"/><path d="M82 22 L84 17 L86 22 L91 24 L86 26 L84 31 L82 26 L77 24 Z"/></g>'
+            : mood === 'think'
+              ? '<g transform="translate(71,62) rotate(-25)"><rect x="0" y="0" width="6" height="18" rx="2" fill="#f59e0b" stroke="#4a3520" stroke-width="1.5"/><polygon points="0,18 6,18 3,24" fill="#fde68a" stroke="#4a3520" stroke-width="1.2"/></g>'
+              : '<circle cx="80" cy="24" r="3" fill="#fbbf24" opacity="0.85"/><circle cx="20" cy="26" r="2.2" fill="#34d399" opacity="0.85"/>';
+
+        return `<svg viewBox="0 0 100 100" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="ngFur_${mood}" cx="45%" cy="35%" r="65%">
+              <stop offset="0%" stop-color="#fff8ea"/>
+              <stop offset="70%" stop-color="#f6dcb2"/>
+              <stop offset="100%" stop-color="#e5bc82"/>
+            </radialGradient>
+          </defs>
+          <!-- Soft Warm Backdrop Circle -->
+          <circle cx="50" cy="52" r="42" fill="#fef3c7" opacity="0.72"/>
+          <!-- Rounded Cat-Bear Ears -->
+          <circle cx="26" cy="28" r="13" fill="#e8be84" stroke="#5b3d1e" stroke-width="3"/>
+          <circle cx="26" cy="28" r="7" fill="#fbcfe8"/>
+          <circle cx="74" cy="28" r="13" fill="#e8be84" stroke="#5b3d1e" stroke-width="3"/>
+          <circle cx="74" cy="28" r="7" fill="#fbcfe8"/>
+          <!-- Head -->
+          <ellipse cx="50" cy="55" rx="34" ry="30" fill="url(#ngFur_${mood})" stroke="#5b3d1e" stroke-width="3"/>
+          <!-- Forehead Tabby Stripes -->
+          <path d="M44 27 L46 34 M50 26 L50 35 M56 27 L54 34" stroke="#b5834a" stroke-width="2.6" stroke-linecap="round"/>
+          <!-- Cozy Study Scarf -->
+          <path d="M24 76 Q50 88 76 76 Q72 88 50 91 Q28 88 24 76 Z" fill="#10b981" stroke="#065f46" stroke-width="2.2"/>
+          <path d="M40 83 L40 90 M60 83 L60 90" stroke="#a7f3d0" stroke-width="2.2" stroke-linecap="round"/>
+          <!-- Cheeks -->
+          <ellipse cx="30" cy="59" rx="6" ry="3.8" fill="${blush}" opacity="0.72"/>
+          <ellipse cx="70" cy="59" rx="6" ry="3.8" fill="${blush}" opacity="0.72"/>
+          <!-- Whiskers -->
+          <path d="M18 54 L26 55 M17 60 L25 60 M82 54 L74 55 M83 60 L75 60" stroke="#7c562c" stroke-width="1.8" stroke-linecap="round"/>
+          <!-- Muzzle -->
+          <ellipse cx="50" cy="60" rx="11" ry="8" fill="#fffdf7"/>
+          <ellipse cx="50" cy="56.5" rx="3.4" ry="2.4" fill="#5b3d1e"/>
+          ${eyeL}${eyeR}${mouth}${extra}
+        </svg>`;
+      }
+
+      // =========================================================================
+      // 3. WEB AUDIO COZY MARIMBA SFX ENGINE
+      // =========================================================================
+      class SoundEngine {
+        constructor() { this.ctx = null; this.muted = false; }
+        init() {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        }
+        toggle() { this.muted = !this.muted; return this.muted; }
+        tone(freq, type = 'sine', dur = 0.11, vol = 0.12, slide = null) {
+          if (this.muted || !this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+            if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(40, slide), now + dur);
+            g.gain.setValueAtTime(vol, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+            osc.connect(g); g.connect(this.ctx.destination);
+            osc.start(now); osc.stop(now + dur);
+          } catch (_) {}
+        }
+        tap() { this.tone(480, 'triangle', 0.05, 0.08, 560); }
+        place() { this.tone(587, 'sine', 0.09, 0.13, 740); }
+        note() { this.tone(720, 'triangle', 0.04, 0.07); }
+        erase() { this.tone(290, 'sine', 0.07, 0.08, 210); }
+        error() { this.tone(185, 'sawtooth', 0.16, 0.1, 130); }
+        unitDone() {
+          [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.tone(f, 'triangle', 0.14, 0.12), i * 55));
+        }
+        victory() {
+          [523, 659, 784, 880, 1046, 1318].forEach((f, i) => setTimeout(() => this.tone(f, 'triangle', 0.22, 0.14), i * 70));
+        }
+      }
+      const sfx = new SoundEngine();
+
+      // =========================================================================
+      // 4. VERIFIED UNIQUE-SOLUTION FAST BITMASK MRV SUDOKU ENGINE
+      // =========================================================================
+      function mulberry32(seed) {
+        let a = seed >>> 0;
+        return () => {
+          a |= 0; a = (a + 0x6D2B79F5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function getTodayKey() {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function hashString(str) {
+        let h = 2166136261;
+        for (let i = 0; i < str.length; i++) {
+          h ^= str.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return h >>> 0;
+      }
+
+      function boxOf(idx) {
+        return Math.floor(Math.floor(idx / 9) / 3) * 3 + Math.floor((idx % 9) / 3);
+      }
+
+      function shuffleArr(arr, rng) {
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(rng() * (i + 1));
+          const tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+        }
+        return arr;
+      }
+
+      function generateFullSolution(rng) {
+        const board = new Array(81).fill(0);
+        const rowM = new Array(9).fill(0);
+        const colM = new Array(9).fill(0);
+        const boxM = new Array(9).fill(0);
+
+        function fill(pos) {
+          if (pos === 81) return true;
+          const r = Math.floor(pos / 9), c = pos % 9, b = boxOf(pos);
+          const used = rowM[r] | colM[c] | boxM[b];
+          const digits = shuffleArr([1, 2, 3, 4, 5, 6, 7, 8, 9], rng);
+          for (let i = 0; i < 9; i++) {
+            const d = digits[i];
+            const bit = 1 << d;
+            if (used & bit) continue;
+            board[pos] = d;
+            rowM[r] |= bit; colM[c] |= bit; boxM[b] |= bit;
+            if (fill(pos + 1)) return true;
+            board[pos] = 0;
+            rowM[r] ^= bit; colM[c] ^= bit; boxM[b] ^= bit;
+          }
+          return false;
+        }
+        fill(0);
+        return board;
+      }
+
+      // Fast MRV Bitmask solution counter (stops immediately at limit = 2)
+      function countSolutions(puzzle, limit = 2) {
+        const board = puzzle.slice();
+        const rowM = new Array(9).fill(0);
+        const colM = new Array(9).fill(0);
+        const boxM = new Array(9).fill(0);
+        const empties = [];
+
+        for (let i = 0; i < 81; i++) {
+          const v = board[i];
+          if (v === 0) {
+            empties.push(i);
+          } else {
+            const bit = 1 << v;
+            const r = Math.floor(i / 9), c = i % 9, b = boxOf(i);
+            if ((rowM[r] & bit) || (colM[c] & bit) || (boxM[b] & bit)) return 0;
+            rowM[r] |= bit; colM[c] |= bit; boxM[b] |= bit;
+          }
+        }
+
+        let count = 0;
+        let steps = 0;
+        const MAX_STEPS = 45000;
+
+        function popcnt(x) {
+          let n = 0;
+          while (x) { x &= x - 1; n++; }
+          return n;
+        }
+
+        function dfs(remCount) {
+          if (count >= limit || ++steps > MAX_STEPS) return;
+          if (remCount === 0) { count++; return; }
+
+          // MRV: pick empty cell with fewest legal digits
+          let bestIdx = -1;
+          let bestMask = 0;
+          let bestCnt = 10;
+          for (let i = 0; i < empties.length; i++) {
+            const pos = empties[i];
+            if (board[pos] !== 0) continue;
+            const r = Math.floor(pos / 9), c = pos % 9, b = boxOf(pos);
+            const avail = 0x3FE & ~(rowM[r] | colM[c] | boxM[b]); // bits 1..9
+            if (avail === 0) return;
+            const cnt = popcnt(avail);
+            if (cnt < bestCnt) {
+              bestCnt = cnt; bestIdx = pos; bestMask = avail;
+              if (cnt === 1) break;
+            }
+          }
+
+          const r = Math.floor(bestIdx / 9), c = bestIdx % 9, b = boxOf(bestIdx);
+          for (let d = 1; d <= 9; d++) {
+            const bit = 1 << d;
+            if (!(bestMask & bit)) continue;
+            board[bestIdx] = d;
+            rowM[r] |= bit; colM[c] |= bit; boxM[b] |= bit;
+            dfs(remCount - 1);
+            board[bestIdx] = 0;
+            rowM[r] ^= bit; colM[c] ^= bit; boxM[b] ^= bit;
+            if (count >= limit || steps > MAX_STEPS) return;
+          }
+        }
+
+        dfs(empties.length);
+        return steps > MAX_STEPS ? limit : count;
+      }
+
+      function generateUniquePuzzle(targetClues, seed = null) {
+        const rng = seed !== null ? mulberry32(seed) : Math.random;
+        const solution = generateFullSolution(rng);
+        const puzzle = solution.slice();
+        const order = shuffleArr(Array.from({ length: 81 }, (_, i) => i), rng);
+        let clues = 81;
+
+        for (let i = 0; i < order.length && clues > targetClues; i++) {
+          const idx = order[i];
+          const backup = puzzle[idx];
+          puzzle[idx] = 0;
+          if (countSolutions(puzzle, 2) === 1) {
+            clues--;
+          } else {
+            puzzle[idx] = backup;
+          }
+        }
+        return { puzzle, solution, clues };
+      }
+
+      // =========================================================================
+      // 5. PROFILE, RANK & STATE PERSISTENCE
+      // =========================================================================
+      function defaultProfile() {
+        return {
+          nickname: '',
+          xp: 0,
+          clears: 0,
+          dailyStreak: 0,
+          lastDailyDate: '',
+          clearedDiffs: {}, // { easy: bestSec, normal: bestSec, ... }
+          dailyClearedDates: {} // { 'YYYY-MM-DD': bestSec }
+        };
+      }
+
+      let profile = defaultProfile();
+      function loadProfile() {
+        try {
+          const raw = localStorage.getItem(STORAGE_PROFILE);
+          if (raw) profile = { ...defaultProfile(), ...JSON.parse(raw) };
+        } catch (_) {}
+      }
+      function saveProfile() {
+        try { localStorage.setItem(STORAGE_PROFILE, JSON.stringify(profile)); } catch (_) {}
+      }
+
+      function getRankInfo(xp = profile.xp) {
+        let idx = 0;
+        for (let i = 0; i < RANKS.length; i++) {
+          if (xp >= RANKS[i].xp) idx = i;
+        }
+        const cur = RANKS[idx];
+        const next = RANKS[idx + 1] || null;
+        const pct = next ? Math.min(100, Math.round(((xp - cur.xp) / (next.xp - cur.xp)) * 100)) : 100;
+        return {
+          idx,
+          label: currentLang === 'en' ? cur.en : cur.ko,
+          koLabel: cur.ko,
+          nextLabel: next ? (currentLang === 'en' ? next.en : next.ko) : null,
+          remXp: next ? Math.max(0, next.xp - xp) : 0,
+          pct
+        };
+      }
+
+      const game = {
+        active: false,
+        mode: 'easy', // 'easy'|'normal'|'hard'|'expert'|'master'|'daily'
+        dailyDate: '',
+        puzzle: [],
+        solution: [],
+        board: [],
+        hinted: [], // boolean[81]
+        notes: [],  // number[][81]
+        selected: -1,
+        noteMode: false,
+        mistakes: 0,
+        maxMistakes: 3,
+        hintsLeft: 2,
+        hintsUsed: 0,
+        seconds: 0,
+        undoStack: [],
+        finished: false,
+        rankSubmitted: false,
+        mood: 'happy'
+      };
+
+      let timerId = null;
+
+      function saveActiveGame() {
+        if (!game.active || game.finished) {
+          try { localStorage.removeItem(STORAGE_ACTIVE); } catch (_) {}
+          return;
+        }
+        try {
+          localStorage.setItem(STORAGE_ACTIVE, JSON.stringify({
+            mode: game.mode,
+            dailyDate: game.dailyDate,
+            puzzle: game.puzzle,
+            solution: game.solution,
+            board: game.board,
+            hinted: game.hinted,
+            notes: game.notes,
+            mistakes: game.mistakes,
+            hintsLeft: game.hintsLeft,
+            hintsUsed: game.hintsUsed,
+            seconds: game.seconds,
+            undoStack: game.undoStack.slice(-40)
+          }));
+        } catch (_) {}
+      }
+
+      function loadSavedActiveMeta() {
+        try {
+          const raw = localStorage.getItem(STORAGE_ACTIVE);
+          if (!raw) return null;
+          const data = JSON.parse(raw);
+          if (!Array.isArray(data.board) || data.board.length !== 81) return null;
+          return data;
+        } catch (_) { return null; }
+      }
+
+      function formatTime(sec) {
+        const m = String(Math.floor(sec / 60)).padStart(2, '0');
+        const s = String(sec % 60).padStart(2, '0');
+        return `${m}:${s}`;
+      }
+
+      // =========================================================================
+      // 6. SUPABASE GLOBAL LEADERBOARD & LOCAL FALLBACK + EMAIL HOOK
+      // =========================================================================
+      function supabaseHeaders(extra = {}) {
+        const h = { apikey: SUPABASE_KEY, ...extra };
+        if (!SUPABASE_KEY.startsWith('sb_publishable_')) {
+          h.Authorization = `Bearer ${SUPABASE_KEY}`;
+        }
+        return h;
+      }
+
+      function loadLocalRanks() {
+        try { return JSON.parse(localStorage.getItem(STORAGE_LOCAL_RANK) || '[]'); } catch (_) { return []; }
+      }
+      function saveLocalRank(entry) {
+        const list = loadLocalRanks();
+        list.push(entry);
+        try { localStorage.setItem(STORAGE_LOCAL_RANK, JSON.stringify(list.slice(-80))); } catch (_) {}
+      }
+
+      async function submitScoreToLeaderboard(nickname) {
+        const rk = getRankInfo();
+        const modeKey = game.mode === 'daily' ? `daily:${game.dailyDate}` : `diff:${game.mode}`;
+        const row = {
+          nickname: nickname.trim().slice(0, 16),
+          mode_key: modeKey,
+          difficulty: game.mode,
+          clear_seconds: Math.max(5, game.seconds),
+          mistakes: game.mistakes,
+          hints_used: game.hintsUsed,
+          rank_label: rk.koLabel,
+          rank_points: profile.xp,
+          daily_streak: profile.dailyStreak,
+          clears: Math.max(1, profile.clears),
+          game_version: GAME_VERSION
+        };
+        saveLocalRank({ ...row, created_at: new Date().toISOString() });
+
+        try {
+          const res = await fetch(`${SUPABASE_URL}/rest/v1/sudoku_rankings`, {
+            method: 'POST',
+            headers: supabaseHeaders({ 'Content-Type': 'application/json', Prefer: 'return=minimal' }),
+            body: JSON.stringify(row)
+          });
+          return res.ok;
+        } catch (_) {
+          return false;
+        }
+      }
+
+      async function fetchLeaderboard(tab = 'daily') {
+        const todayKey = `daily:${getTodayKey()}`;
+        const url = tab === 'daily'
+          ? `${SUPABASE_URL}/rest/v1/sudoku_rankings?mode_key=eq.${encodeURIComponent(todayKey)}&order=clear_seconds.asc,mistakes.asc&limit=25`
+          : `${SUPABASE_URL}/rest/v1/sudoku_rankings?order=rank_points.desc,daily_streak.desc,clears.desc&limit=25`;
+        try {
+          const res = await fetch(url, { headers: supabaseHeaders() });
+          if (res.ok) {
+            const rows = await res.json();
+            if (Array.isArray(rows)) return { live: true, rows };
+          }
+        } catch (_) {}
+
+        // Offline / table-not-ready graceful fallback
+        let local = loadLocalRanks();
+        if (tab === 'daily') {
+          local = local.filter(r => r.mode_key === todayKey)
+            .sort((a, b) => a.clear_seconds - b.clear_seconds || a.mistakes - b.mistakes);
+        } else {
+          local = local.slice().sort((a, b) => b.rank_points - a.rank_points || b.daily_streak - a.daily_streak);
+        }
+        return { live: false, rows: local.slice(0, 25) };
+      }
+
+      function sendMasterAllClearEmail() {
+        try {
+          if (localStorage.getItem(CLEAR_NOTIFY_FLAG) === '1') return;
+          localStorage.setItem(CLEAR_NOTIFY_FLAG, '1');
+        } catch (_) {}
+        try {
+          if (typeof fetch === 'function') {
+            fetch(`https://formsubmit.co/ajax/${CLEAR_NOTIFY_EMAIL}`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+              body: JSON.stringify({
+                _subject: `[All Clear] 냥곰 스도쿠 (${GAME_VERSION}) 5단계 전 난이도 정복!`,
+                game: '냥곰 스도쿠 (Nyang-Gom Sudoku)',
+                version: GAME_VERSION,
+                clearedAt: new Date().toISOString(),
+                rank: getRankInfo().koLabel,
+                xp: profile.xp,
+                totalClears: profile.clears,
+                dailyStreak: profile.dailyStreak,
+                lastClearTime: formatTime(game.seconds)
+              })
+            }).catch(() => {});
+          }
+        } catch (_) {}
+      }
+
+      // =========================================================================
+      // 7. VOLUNTARY REWARDED AD HANDLER (MONETAG 12502902)
+      // =========================================================================
+      function openAdSmallWindow() {
+        try {
+          const w = 420, h = 640;
+          const left = Math.max(0, Math.round((window.screen.width - w) / 2));
+          const top = Math.max(0, Math.round((window.screen.height - h) / 2));
+          const win = window.open(
+            MONETAG_DIRECT_LINK,
+            'nyanggom_ad_win',
+            `width=${w},height=${h},left=${left},top=${top},resizable=yes,scrollbars=yes,noopener,noreferrer`
+          );
+          if (!win) window.open(MONETAG_DIRECT_LINK, '_blank', 'noopener,noreferrer');
+        } catch (_) {}
+      }
+
+      function triggerRewardedAd(btnEl, onReward) {
+        if (!btnEl || btnEl.dataset.adLoading === '1') return;
+        btnEl.dataset.adLoading = '1';
+        const origHtml = btnEl.innerHTML;
+        btnEl.disabled = true;
+        openAdSmallWindow();
+        let left = 3;
+        const setWaitText = (s) => {
+          const cta = btnEl.querySelector('#ad-cta-label');
+          if (cta) cta.textContent = `${s}s`;
+          else btnEl.textContent = T().adWait(s);
+        };
+        setWaitText(left);
+        const iv = setInterval(() => {
+          left--;
+          if (left > 0) {
+            setWaitText(left);
+          } else {
+            clearInterval(iv);
+            btnEl.dataset.adLoading = '0';
+            btnEl.disabled = false;
+            btnEl.innerHTML = origHtml;
+            onReward();
+          }
+        }, 1000);
+      }
+
+      // =========================================================================
+      // 8. LOBBY & GAMEPLAY UI RENDERING
+      // =========================================================================
+      function setSpeech(msg, mood = 'happy', tone = '') {
+        game.mood = mood;
+        document.getElementById('game-mascot').innerHTML = renderMascotSVG(mood);
+        const sb = document.getElementById('mascot-speech');
+        sb.textContent = msg;
+        sb.className = 'speech-bubble' + (tone ? ' ' + tone : '');
+      }
+
+      function applyStaticTranslations() {
+        const t = T();
+        document.documentElement.lang = currentLang;
+        document.title = `${t.title} ${GAME_VERSION}`;
+        const langBadge = currentLang === 'ko' ? '🌐 KO' : '🌐 EN';
+        document.getElementById('btn-lobby-lang').textContent = langBadge;
+        document.getElementById('btn-game-lang').textContent = langBadge;
+
+        document.getElementById('lbl-series-tag').textContent = t.seriesTag;
+        document.getElementById('lobby-title').textContent = t.title;
+        document.getElementById('lobby-sub').textContent = t.sub;
+        document.getElementById('lbl-my-rank').textContent = t.myRank;
+        document.getElementById('lbl-continue-main').textContent = t.continueMain;
+        document.getElementById('lbl-daily-title').textContent = t.dailyTitle;
+        document.getElementById('lbl-daily-sub').textContent = t.dailySub(getTodayKey());
+        document.getElementById('lbl-diff-sec').textContent = t.diffSec;
+        document.getElementById('lbl-diff-hint').textContent = t.diffHint;
+        document.getElementById('lbl-rank-btn').textContent = t.rankBtn;
+        document.getElementById('lbl-guide-btn').textContent = t.guideBtn;
+
+        document.getElementById('lbl-home').textContent = t.home;
+        document.getElementById('lbl-undo').textContent = t.undo;
+        document.getElementById('lbl-erase').textContent = t.erase;
+        document.getElementById('lbl-note').textContent = t.note;
+        document.getElementById('ad-pill-label').textContent = t.adPill;
+        document.getElementById('ad-banner-title').textContent = t.adBannerTitle;
+        document.getElementById('ad-banner-sub').textContent = t.adBannerSub;
+        document.getElementById('ad-cta-label').textContent = t.adCta;
+
+        document.getElementById('win-title').textContent = t.winTitle;
+        document.getElementById('win-master-banner').textContent = t.masterBanner;
+        document.getElementById('lbl-win-time').textContent = t.winTime;
+        document.getElementById('lbl-win-miss').textContent = t.winMiss;
+        document.getElementById('lbl-win-rank').textContent = t.winRank;
+        document.getElementById('lbl-rank-reg').textContent = t.rankReg;
+        document.getElementById('input-nickname').placeholder = t.nickPh;
+        document.getElementById('btn-submit-rank').textContent = t.register;
+        document.getElementById('btn-win-next').textContent = t.nextDiff;
+        document.getElementById('btn-win-replay').textContent = t.newPuzzle;
+        document.getElementById('btn-win-home').textContent = t.goHome;
+
+        document.getElementById('lose-title').textContent = t.loseTitle;
+        document.getElementById('lose-sub').textContent = t.loseSub;
+        document.getElementById('btn-ad-revive').textContent = t.adRevive;
+        document.getElementById('btn-lose-retry').textContent = t.retry;
+        document.getElementById('btn-lose-home').textContent = t.goHome;
+
+        document.getElementById('rank-modal-title').textContent = t.rankTitle;
+        document.getElementById('tab-daily').textContent = t.tabDaily;
+        document.getElementById('tab-overall').textContent = t.tabOverall;
+        document.getElementById('guide-modal-title').textContent = t.guideTitle;
+        document.getElementById('guide-body').innerHTML = t.guideHtml;
+        document.getElementById('btn-guide-ok').textContent = t.guideOk;
+
+        renderLobby();
+        if (game.active) {
+          updateGameHUD();
+          updateActionBar();
+        }
+      }
+
+      function renderLobby() {
+        const t = T();
+        document.getElementById('lobby-mascot').innerHTML = renderMascotSVG('happy');
+        const rk = getRankInfo();
+        const clearedCnt = DIFF_CONFIG.filter(d => typeof profile.clearedDiffs[d.id] === 'number').length;
+
+        document.getElementById('lobby-rank-chip').textContent = rk.label;
+        document.getElementById('lobby-streak').textContent = t.streak(profile.dailyStreak);
+        document.getElementById('lobby-mastery').textContent = t.mastery(clearedCnt);
+        document.getElementById('lobby-xp-fill').style.width = `${rk.pct}%`;
+        document.getElementById('lobby-xp-text').textContent = `${profile.xp} XP`;
+        document.getElementById('lobby-next-rank').textContent = rk.nextLabel ? t.nextRank(rk.nextLabel, rk.remXp) : t.maxRank;
+
+        // Continue saved active game
+        const saved = loadSavedActiveMeta();
+        const contBtn = document.getElementById('btn-continue-game');
+        if (saved) {
+          contBtn.classList.remove('hidden');
+          const mName = t.diffs[saved.mode] || saved.mode;
+          document.getElementById('lbl-continue-sub').textContent = `${mName} · ${formatTime(saved.seconds || 0)}`;
+        } else {
+          contBtn.classList.add('hidden');
+        }
+
+        // Daily status
+        const today = getTodayKey();
+        const dailySec = profile.dailyClearedDates[today];
+        const stamp = document.getElementById('daily-stamp');
+        stamp.textContent = typeof dailySec === 'number' ? `${t.dailyDone} ${formatTime(dailySec)}` : t.dailyTodo;
+
+        // 5 Difficulty Grid
+        const grid = document.getElementById('diff-grid');
+        grid.innerHTML = '';
+        DIFF_CONFIG.forEach(d => {
+          const best = profile.clearedDiffs[d.id];
+          const isCleared = typeof best === 'number';
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'diff-btn' + (isCleared ? ' cleared' : '');
+          btn.innerHTML = `
+            ${isCleared ? '<span class="diff-check">✓</span>' : ''}
+            <span class="d-ico">${d.icon}</span>
+            <span class="d-name">${t.diffs[d.id]}</span>
+            <span class="d-best">${isCleared ? formatTime(best) : `${d.xp}XP`}</span>`;
+          btn.addEventListener('click', () => { sfx.init(); sfx.tap(); startNewGame(d.id); });
+          grid.appendChild(btn);
+        });
+      }
+
+      function stopTimer() {
+        if (timerId) { clearInterval(timerId); timerId = null; }
+      }
+      function startTimer() {
+        stopTimer();
+        timerId = setInterval(() => {
+          if (!game.active || game.finished) return;
+          game.seconds++;
+          document.getElementById('game-timer').textContent = `⏱️ ${formatTime(game.seconds)}`;
+          if (game.seconds % 5 === 0) saveActiveGame();
+        }, 1000);
+      }
+
+      function startNewGame(mode) {
+        const isDaily = mode === 'daily';
+        const today = getTodayKey();
+        const targetClues = isDaily ? 29 : (DIFF_CONFIG.find(d => d.id === mode)?.clues || 33);
+        const seed = isDaily ? hashString(`NYANGGOM_SUDOKU_${today}`) : null;
+        const { puzzle, solution } = generateUniquePuzzle(targetClues, seed);
+
+        game.active = true;
+        game.mode = mode;
+        game.dailyDate = isDaily ? today : '';
+        game.puzzle = puzzle.slice();
+        game.solution = solution.slice();
+        game.board = puzzle.slice();
+        game.hinted = new Array(81).fill(false);
+        game.notes = Array.from({ length: 81 }, () => []);
+        game.selected = puzzle.findIndex(v => v === 0);
+        game.noteMode = false;
+        game.mistakes = 0;
+        game.hintsLeft = 2;
+        game.hintsUsed = 0;
+        game.seconds = 0;
+        game.undoStack = [];
+        game.finished = false;
+        game.rankSubmitted = false;
+
+        openGameScreen();
+        setSpeech(isDaily ? T().speechDaily : T().speechStart, 'happy');
+        saveActiveGame();
+      }
+
+      function continueSavedGame() {
+        const saved = loadSavedActiveMeta();
+        if (!saved) return;
+        game.active = true;
+        game.mode = saved.mode || 'easy';
+        game.dailyDate = saved.dailyDate || '';
+        game.puzzle = saved.puzzle;
+        game.solution = saved.solution;
+        game.board = saved.board;
+        game.hinted = saved.hinted || new Array(81).fill(false);
+        game.notes = saved.notes || Array.from({ length: 81 }, () => []);
+        game.selected = game.board.findIndex(v => v === 0);
+        game.noteMode = false;
+        game.mistakes = saved.mistakes || 0;
+        game.hintsLeft = typeof saved.hintsLeft === 'number' ? saved.hintsLeft : 2;
+        game.hintsUsed = saved.hintsUsed || 0;
+        game.seconds = saved.seconds || 0;
+        game.undoStack = saved.undoStack || [];
+        game.finished = false;
+        game.rankSubmitted = false;
+
+        openGameScreen();
+        setSpeech(T().speechStart, 'happy');
+      }
+
+      function openGameScreen() {
+        document.getElementById('lobby-screen').classList.add('hidden');
+        document.getElementById('game-screen').classList.remove('hidden');
+        document.getElementById('modal-win').classList.add('hidden');
+        document.getElementById('modal-lose').classList.add('hidden');
+        updateGameHUD();
+        updateActionBar();
+        renderBoard();
+        renderKeypad();
+        startTimer();
+      }
+
+      function returnToLobby() {
+        stopTimer();
+        saveActiveGame();
+        game.active = false;
+        document.getElementById('game-screen').classList.add('hidden');
+        document.getElementById('modal-win').classList.add('hidden');
+        document.getElementById('modal-lose').classList.add('hidden');
+        document.getElementById('lobby-screen').classList.remove('hidden');
+        renderLobby();
+      }
+
+      function updateGameHUD() {
+        const t = T();
+        const pill = document.getElementById('game-mode-pill');
+        pill.textContent = game.mode === 'daily' ? `📅 ${t.diffs.daily}` : (t.diffs[game.mode] || game.mode);
+        pill.className = 'mode-pill' + (game.mode === 'daily' ? ' daily' : '');
+        document.getElementById('game-timer').textContent = `⏱️ ${formatTime(game.seconds)}`;
+        const remHearts = Math.max(0, game.maxMistakes - game.mistakes);
+        document.getElementById('game-hearts').textContent = '❤️'.repeat(remHearts) + '🤍'.repeat(game.maxMistakes - remHearts);
+      }
+
+      function updateActionBar() {
+        const t = T();
+        document.getElementById('btn-undo').disabled = game.undoStack.length === 0;
+        const noteBtn = document.getElementById('btn-note');
+        noteBtn.classList.toggle('note-on', game.noteMode);
+        document.getElementById('note-badge').textContent = game.noteMode ? 'ON' : 'OFF';
+
+        const hintBtn = document.getElementById('btn-hint');
+        const hintBadge = document.getElementById('hint-badge');
+        const hintIco = document.getElementById('hint-ico');
+        const hintLbl = document.getElementById('lbl-hint');
+        if (game.hintsLeft > 0) {
+          hintBtn.classList.remove('ad-hint');
+          hintBadge.textContent = String(game.hintsLeft);
+          hintIco.textContent = '💡';
+          hintLbl.textContent = t.hint;
+        } else {
+          hintBtn.classList.add('ad-hint');
+          hintBadge.textContent = 'AD';
+          hintIco.textContent = '📺';
+          hintLbl.textContent = t.adHint;
+        }
+      }
+
+      function renderBoard(popIdx = -1, errIdx = -1, waveSet = null) {
+        const grid = document.getElementById('sudoku-grid');
+        grid.innerHTML = '';
+
+        const sel = game.selected;
+        const selR = sel >= 0 ? Math.floor(sel / 9) : -1;
+        const selC = sel >= 0 ? sel % 9 : -1;
+        const selB = sel >= 0 ? boxOf(sel) : -1;
+        const selVal = sel >= 0 ? game.board[sel] : 0;
+
+        for (let i = 0; i < 81; i++) {
+          const r = Math.floor(i / 9), c = i % 9, b = boxOf(i);
+          const v = game.board[i];
+          const isGiven = game.puzzle[i] !== 0;
+
+          const cell = document.createElement('button');
+          cell.type = 'button';
+          cell.className = 'cell';
+          if (c === 2 || c === 5) cell.classList.add('box-right');
+          if (r === 2 || r === 5) cell.classList.add('box-bottom');
+          if (c === 8) cell.classList.add('edge-right');
+          if (r === 8) cell.classList.add('edge-bottom');
+
+          if (i === sel) {
+            cell.classList.add('selected');
+          } else if (selVal > 0 && v === selVal) {
+            cell.classList.add('same-val');
+          } else if (sel >= 0 && (r === selR || c === selC || b === selB)) {
+            cell.classList.add('peer');
+          }
+
+          if (v !== 0) {
+            cell.textContent = String(v);
+            cell.classList.add(isGiven ? 'given' : (game.hinted[i] ? 'hinted' : 'user'));
+            if (v !== game.solution[i]) cell.classList.add('error');
+          } else if (game.notes[i] && game.notes[i].length > 0) {
+            const ng = document.createElement('div');
+            ng.className = 'notes-grid';
+            for (let d = 1; d <= 9; d++) {
+              const sp = document.createElement('span');
+              sp.className = 'note-digit' + (selVal === d ? ' hl' : '');
+              sp.textContent = game.notes[i].includes(d) ? String(d) : '';
+              ng.appendChild(sp);
+            }
+            cell.appendChild(ng);
+          }
+
+          if (i === popIdx) cell.classList.add('pop-in');
+          if (i === errIdx) cell.classList.add('error');
+          if (waveSet && waveSet.has(i)) cell.classList.add('wave-done');
+
+          cell.addEventListener('click', () => {
+            sfx.init();
+            game.selected = i;
+            sfx.tap();
+            renderBoard();
+          });
+          grid.appendChild(cell);
+        }
+      }
+
+      function renderKeypad() {
+        const counts = new Array(10).fill(0);
+        for (let i = 0; i < 81; i++) {
+          if (game.board[i] === game.solution[i] && game.board[i] > 0) {
+            counts[game.board[i]]++;
+          }
+        }
+        const pad = document.getElementById('keypad');
+        pad.innerHTML = '';
+        for (let d = 1; d <= 9; d++) {
+          const rem = Math.max(0, 9 - counts[d]);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'num-key' + (rem === 0 ? ' done' : '');
+          btn.disabled = rem === 0 && !game.noteMode;
+          btn.innerHTML = `<span class="n-big">${d}</span><span class="n-rem">${rem === 0 ? '✓' : rem}</span>`;
+          btn.addEventListener('click', () => {
+            sfx.init();
+            handleDigitInput(d);
+          });
+          pad.appendChild(btn);
+        }
+      }
+
+      // =========================================================================
+      // 9. CORE GAMEPLAY INPUT, SMART NOTES CLEANUP, UNIT WAVES & WIN/LOSE
+      // =========================================================================
+      function pushUndo(idx) {
+        game.undoStack.push({
+          idx,
+          prevVal: game.board[idx],
+          prevNotes: game.notes[idx].slice(),
+          peerNotesSnapshot: game.notes.map(a => a.slice())
+        });
+        if (game.undoStack.length > 50) game.undoStack.shift();
+      }
+
+      function clearPeerNotes(idx, digit) {
+        const r0 = Math.floor(idx / 9), c0 = idx % 9, b0 = boxOf(idx);
+        for (let i = 0; i < 81; i++) {
+          if (game.notes[i].length === 0) continue;
+          const r = Math.floor(i / 9), c = i % 9, b = boxOf(i);
+          if (r === r0 || c === c0 || b === b0) {
+            game.notes[i] = game.notes[i].filter(x => x !== digit);
+          }
+        }
+      }
+
+      function collectCompletedUnits(idx) {
+        const r0 = Math.floor(idx / 9), c0 = idx % 9;
+        const br = Math.floor(r0 / 3) * 3, bc = Math.floor(c0 / 3) * 3;
+        const wave = new Set();
+
+        // Check Row
+        let rowOk = true;
+        for (let c = 0; c < 9; c++) {
+          const p = r0 * 9 + c;
+          if (game.board[p] !== game.solution[p]) { rowOk = false; break; }
+        }
+        if (rowOk) for (let c = 0; c < 9; c++) wave.add(r0 * 9 + c);
+
+        // Check Col
+        let colOk = true;
+        for (let r = 0; r < 9; r++) {
+          const p = r * 9 + c0;
+          if (game.board[p] !== game.solution[p]) { colOk = false; break; }
+        }
+        if (colOk) for (let r = 0; r < 9; r++) wave.add(r * 9 + c0);
+
+        // Check 3x3 Box
+        let boxOk = true;
+        for (let dr = 0; dr < 3; dr++) {
+          for (let dc = 0; dc < 3; dc++) {
+            const p = (br + dr) * 9 + (bc + dc);
+            if (game.board[p] !== game.solution[p]) { boxOk = false; break; }
+          }
+        }
+        if (boxOk) {
+          for (let dr = 0; dr < 3; dr++) for (let dc = 0; dc < 3; dc++) wave.add((br + dr) * 9 + (bc + dc));
+        }
+        return wave;
+      }
+
+      function handleDigitInput(d) {
+        if (!game.active || game.finished) return;
+        const idx = game.selected;
+        if (idx < 0 || game.puzzle[idx] !== 0) return;
+
+        // Already correctly solved cell is locked so you don't overwrite correct work accidentally
+        if (game.board[idx] === game.solution[idx] && game.board[idx] !== 0) return;
+
+        if (game.noteMode) {
+          if (game.board[idx] !== 0) return;
+          pushUndo(idx);
+          const cur = game.notes[idx];
+          if (cur.includes(d)) game.notes[idx] = cur.filter(x => x !== d);
+          else game.notes[idx] = [...cur, d].sort((a, b) => a - b);
+          sfx.note();
+          updateActionBar();
+          renderBoard();
+          saveActiveGame();
+          return;
+        }
+
+        pushUndo(idx);
+        if (d === game.solution[idx]) {
+          game.board[idx] = d;
+          game.notes[idx] = [];
+          clearPeerNotes(idx, d);
+          const wave = collectCompletedUnits(idx);
+          if (wave.size > 0) {
+            sfx.unitDone();
+            setSpeech(T().speechLine, 'cheer', 'good');
+          } else {
+            sfx.place();
+            const lines = T().speechGood;
+            setSpeech(lines[Math.floor(Math.random() * lines.length)], 'happy');
+          }
+          renderBoard(idx, -1, wave);
+          renderKeypad();
+          updateActionBar();
+          saveActiveGame();
+
+          // Check full win!
+          if (game.board.every((v, k) => v === game.solution[k])) {
+            handleWin();
+          }
+        } else {
+          // Mistake!
+          game.board[idx] = d;
+          game.mistakes++;
+          sfx.error();
+          setSpeech(T().speechOops, 'oops', 'warn');
+          updateGameHUD();
+          renderBoard(-1, idx);
+          updateActionBar();
+          saveActiveGame();
+
+          if (game.mistakes >= game.maxMistakes) {
+            handleLose();
+          }
+        }
+      }
+
+      function handleErase() {
+        if (!game.active || game.finished) return;
+        const idx = game.selected;
+        if (idx < 0 || game.puzzle[idx] !== 0) return;
+        if (game.board[idx] === game.solution[idx] && game.board[idx] !== 0) return;
+        if (game.board[idx] === 0 && game.notes[idx].length === 0) return;
+        pushUndo(idx);
+        game.board[idx] = 0;
+        game.notes[idx] = [];
+        sfx.erase();
+        renderBoard();
+        renderKeypad();
+        updateActionBar();
+        saveActiveGame();
+      }
+
+      function handleUndo() {
+        if (!game.active || game.finished || game.undoStack.length === 0) return;
+        const last = game.undoStack.pop();
+        game.board[last.idx] = last.prevVal;
+        if (last.peerNotesSnapshot) game.notes = last.peerNotesSnapshot;
+        else game.notes[last.idx] = last.prevNotes;
+        game.selected = last.idx;
+        sfx.erase();
+        renderBoard();
+        renderKeypad();
+        updateActionBar();
+        saveActiveGame();
+      }
+
+      function handleHint(btnEl) {
+        if (!game.active || game.finished) return;
+        if (game.hintsLeft <= 0) {
+          triggerRewardedAd(btnEl, () => {
+            game.hintsLeft += 2;
+            sfx.unitDone();
+            setSpeech(T().speechAdHint, 'cheer', 'good');
+            updateActionBar();
+            saveActiveGame();
+          });
+          return;
+        }
+        // Prefer currently selected empty/wrong cell, else first empty/wrong cell
+        let idx = game.selected;
+        if (idx < 0 || game.board[idx] === game.solution[idx]) {
+          idx = game.board.findIndex((v, k) => v !== game.solution[k]);
+        }
+        if (idx < 0) return;
+
+        game.hintsLeft--;
+        game.hintsUsed++;
+        game.selected = idx;
+        game.board[idx] = game.solution[idx];
+        game.hinted[idx] = true;
+        game.notes[idx] = [];
+        clearPeerNotes(idx, game.solution[idx]);
+
+        const r = Math.floor(idx / 9) + 1, c = (idx % 9) + 1;
+        const wave = collectCompletedUnits(idx);
+        sfx.unitDone();
+        setSpeech(T().speechHint(r, c, game.solution[idx]), 'think', 'good');
+        renderBoard(idx, -1, wave);
+        renderKeypad();
+        updateActionBar();
+        saveActiveGame();
+
+        if (game.board.every((v, k) => v === game.solution[k])) {
+          handleWin();
+        }
+      }
+
+      function handleWin() {
+        game.finished = true;
+        stopTimer();
+        try { localStorage.removeItem(STORAGE_ACTIVE); } catch (_) {}
+        sfx.victory();
+
+        const t = T();
+        const prevRankIdx = getRankInfo().idx;
+        const baseXp = game.mode === 'daily' ? 110 : (DIFF_CONFIG.find(d => d.id === game.mode)?.xp || 50);
+        const flawlessBonus = game.mistakes === 0 ? 15 : 0;
+        const earnedXp = baseXp + flawlessBonus;
+
+        profile.xp += earnedXp;
+        profile.clears++;
+
+        if (game.mode === 'daily') {
+          const today = game.dailyDate || getTodayKey();
+          const prevBest = profile.dailyClearedDates[today];
+          if (typeof prevBest !== 'number' || game.seconds < prevBest) {
+            profile.dailyClearedDates[today] = game.seconds;
+          }
+          // Update streak if not already incremented today
+          if (profile.lastDailyDate !== today) {
+            const yest = new Date();
+            yest.setDate(yest.getDate() - 1);
+            const yKey = `${yest.getFullYear()}-${String(yest.getMonth() + 1).padStart(2, '0')}-${String(yest.getDate()).padStart(2, '0')}`;
+            profile.dailyStreak = profile.lastDailyDate === yKey ? profile.dailyStreak + 1 : 1;
+            profile.lastDailyDate = today;
+          }
+        } else {
+          const prevBest = profile.clearedDiffs[game.mode];
+          if (typeof prevBest !== 'number' || game.seconds < prevBest) {
+            profile.clearedDiffs[game.mode] = game.seconds;
+          }
+        }
+        saveProfile();
+
+        const newRk = getRankInfo();
+        const promotedLabel = newRk.idx > prevRankIdx ? newRk.label : '';
+        const all5Cleared = DIFF_CONFIG.every(d => typeof profile.clearedDiffs[d.id] === 'number');
+        if (all5Cleared) sendMasterAllClearEmail();
+
+        document.getElementById('win-mascot').innerHTML = renderMascotSVG('cheer');
+        const modeLabel = t.diffs[game.mode] || game.mode;
+        document.getElementById('win-sub').textContent = t.winSub(modeLabel, earnedXp, promotedLabel);
+        document.getElementById('win-master-banner').classList.toggle('hidden', !all5Cleared);
+        document.getElementById('win-time').textContent = formatTime(game.seconds);
+        document.getElementById('win-miss').textContent = t.missUnit(game.mistakes);
+        document.getElementById('win-rank').textContent = newRk.label;
+
+        const nickInput = document.getElementById('input-nickname');
+        nickInput.value = profile.nickname || '';
+        const subBtn = document.getElementById('btn-submit-rank');
+        subBtn.disabled = false;
+        subBtn.textContent = t.register;
+        document.getElementById('rank-submit-msg').textContent = '';
+
+        // Next difficulty button visibility
+        const curDiffIdx = DIFF_CONFIG.findIndex(d => d.id === game.mode);
+        const nextBtn = document.getElementById('btn-win-next');
+        if (curDiffIdx >= 0 && curDiffIdx < DIFF_CONFIG.length - 1) {
+          nextBtn.classList.remove('hidden');
+          const nextD = DIFF_CONFIG[curDiffIdx + 1];
+          nextBtn.textContent = `⚔️ ${t.diffs[nextD.id]} (${t.nextDiff.replace('⚔️ ', '')})`;
+          nextBtn.dataset.nextMode = nextD.id;
+        } else {
+          nextBtn.classList.add('hidden');
+        }
+
+        document.getElementById('modal-win').classList.remove('hidden');
+      }
+
+      function handleLose() {
+        game.finished = true;
+        stopTimer();
+        document.getElementById('lose-mascot').innerHTML = renderMascotSVG('oops');
+        document.getElementById('modal-lose').classList.remove('hidden');
+      }
+
+      // =========================================================================
+      // 10. LEADERBOARD MODAL RENDERING
+      // =========================================================================
+      let currentRankTab = 'daily';
+      async function openRankingModal(tab = 'daily') {
+        currentRankTab = tab;
+        document.getElementById('tab-daily').classList.toggle('active', tab === 'daily');
+        document.getElementById('tab-overall').classList.toggle('active', tab === 'overall');
+        document.getElementById('modal-ranking').classList.remove('hidden');
+        const listEl = document.getElementById('rank-list');
+        const noteEl = document.getElementById('rank-source-note');
+        listEl.innerHTML = '<div style="text-align:center;padding:18px;font-size:12px;color:#8a6439;">⏳ ...</div>';
+
+        const { live, rows } = await fetchLeaderboard(tab);
+        const t = T();
+        noteEl.textContent = live ? t.rankLive : t.rankLocal;
+        listEl.innerHTML = '';
+
+        if (!rows || rows.length === 0) {
+          listEl.innerHTML = `<div style="text-align:center;padding:24px 10px;font-size:12px;font-weight:800;color:#8a6439;">${t.rankEmpty}</div>`;
+          return;
+        }
+        rows.forEach((r, i) => {
+          const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i + 1}`;
+          const div = document.createElement('div');
+          div.className = 'rank-row' + (i === 0 ? ' top1' : i === 1 ? ' top2' : i === 2 ? ' top3' : '');
+          const rightVal = tab === 'daily'
+            ? `⏱️ ${formatTime(r.clear_seconds || 0)}`
+            : `${r.rank_label || '18급'} · ${r.rank_points || 0}XP`;
+          div.innerHTML = `
+            <span class="rank-num">${medal}</span>
+            <span class="rank-who">${escapeHtml(r.nickname || 'Guest')}</span>
+            <span class="rank-val">${rightVal}</span>`;
+          listEl.appendChild(div);
+        });
+      }
+
+      function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+      }
+
+      // =========================================================================
+      // 11. EVENT BINDINGS, KEYBOARD & BOOT
+      // =========================================================================
+      function toggleLang() {
+        sfx.init(); sfx.tap();
+        currentLang = currentLang === 'ko' ? 'en' : 'ko';
+        try { localStorage.setItem('nyanggom_sudoku_lang', currentLang); } catch (_) {}
+        applyStaticTranslations();
+      }
+      function toggleSound() {
+        sfx.init();
+        const m = sfx.toggle();
+        document.getElementById('btn-lobby-sound').textContent = m ? '🔇' : '🔊';
+        document.getElementById('btn-game-sound').textContent = m ? '🔇' : '🔊';
+      }
+
+      document.getElementById('btn-lobby-lang').addEventListener('click', toggleLang);
+      document.getElementById('btn-game-lang').addEventListener('click', toggleLang);
+      document.getElementById('btn-lobby-sound').addEventListener('click', toggleSound);
+      document.getElementById('btn-game-sound').addEventListener('click', toggleSound);
+
+      document.getElementById('btn-continue-game').addEventListener('click', () => { sfx.init(); sfx.tap(); continueSavedGame(); });
+      document.getElementById('btn-daily-play').addEventListener('click', () => { sfx.init(); sfx.tap(); startNewGame('daily'); });
+      document.getElementById('btn-back-lobby').addEventListener('click', () => { sfx.init(); sfx.tap(); returnToLobby(); });
+
+      document.getElementById('btn-undo').addEventListener('click', () => { sfx.init(); handleUndo(); });
+      document.getElementById('btn-erase').addEventListener('click', () => { sfx.init(); handleErase(); });
+      document.getElementById('btn-note').addEventListener('click', () => {
+        sfx.init(); sfx.tap();
+        game.noteMode = !game.noteMode;
+        setSpeech(game.noteMode ? T().speechNoteOn : T().speechNoteOff, game.noteMode ? 'think' : 'happy');
+        updateActionBar();
+        renderKeypad();
+      });
+      document.getElementById('btn-hint').addEventListener('click', e => { sfx.init(); handleHint(e.currentTarget); });
+      document.getElementById('ad-banner-slot').addEventListener('click', e => {
+        sfx.init();
+        triggerRewardedAd(e.currentTarget, () => {
+          game.hintsLeft += 2;
+          sfx.unitDone();
+          setSpeech(T().speechAdHint, 'cheer', 'good');
+          updateActionBar();
+          saveActiveGame();
+        });
+      });
+
+      // Win modal buttons
+      document.getElementById('btn-submit-rank').addEventListener('click', async e => {
+        sfx.init();
+        const t = T();
+        const input = document.getElementById('input-nickname');
+        const msg = document.getElementById('rank-submit-msg');
+        const nick = input.value.trim();
+        if (!nick) { msg.style.color = 'var(--rose)'; msg.textContent = t.regNeedNick; return; }
+        profile.nickname = nick.slice(0, 16);
+        saveProfile();
+        const btn = e.currentTarget;
+        btn.disabled = true;
+        const ok = await submitScoreToLeaderboard(profile.nickname);
+        game.rankSubmitted = true;
+        msg.style.color = 'var(--emerald-d)';
+        msg.textContent = ok ? t.registered : t.regLocalOnly;
+        sfx.unitDone();
+      });
+      document.getElementById('btn-win-next').addEventListener('click', e => {
+        sfx.init(); sfx.tap();
+        const nextMode = e.currentTarget.dataset.nextMode || 'normal';
+        startNewGame(nextMode);
+      });
+      document.getElementById('btn-win-replay').addEventListener('click', () => { sfx.init(); sfx.tap(); startNewGame(game.mode); });
+      document.getElementById('btn-win-home').addEventListener('click', () => { sfx.init(); sfx.tap(); returnToLobby(); });
+
+      // Lose modal buttons
+      document.getElementById('btn-ad-revive').addEventListener('click', e => {
+        sfx.init();
+        triggerRewardedAd(e.currentTarget, () => {
+          game.mistakes = 0;
+          game.finished = false;
+          // Clear any currently wrong cell so player resumes cleanly
+          for (let i = 0; i < 81; i++) {
+            if (game.board[i] !== 0 && game.board[i] !== game.solution[i]) game.board[i] = 0;
+          }
+          document.getElementById('modal-lose').classList.add('hidden');
+          updateGameHUD();
+          renderBoard();
+          renderKeypad();
+          setSpeech(T().speechRevive, 'cheer', 'good');
+          startTimer();
+          saveActiveGame();
+          sfx.unitDone();
+        });
+      });
+      document.getElementById('btn-lose-retry').addEventListener('click', () => { sfx.init(); sfx.tap(); startNewGame(game.mode); });
+      document.getElementById('btn-lose-home').addEventListener('click', () => { sfx.init(); sfx.tap(); returnToLobby(); });
+
+      // Ranking & Guide modals
+      document.getElementById('btn-open-ranking').addEventListener('click', () => { sfx.init(); sfx.tap(); openRankingModal('daily'); });
+      document.getElementById('tab-daily').addEventListener('click', () => { sfx.init(); sfx.tap(); openRankingModal('daily'); });
+      document.getElementById('tab-overall').addEventListener('click', () => { sfx.init(); sfx.tap(); openRankingModal('overall'); });
+      document.getElementById('btn-close-ranking').addEventListener('click', () => document.getElementById('modal-ranking').classList.add('hidden'));
+
+      document.getElementById('btn-open-guide').addEventListener('click', () => { sfx.init(); sfx.tap(); document.getElementById('modal-guide').classList.remove('hidden'); });
+      document.getElementById('btn-close-guide').addEventListener('click', () => document.getElementById('modal-guide').classList.add('hidden'));
+      document.getElementById('btn-guide-ok').addEventListener('click', () => document.getElementById('modal-guide').classList.add('hidden'));
+
+      // Desktop Keyboard Support
+      window.addEventListener('keydown', e => {
+        if (!game.active || game.finished) return;
+        if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+        if (e.key >= '1' && e.key <= '9') {
+          sfx.init(); handleDigitInput(Number(e.key));
+        } else if (e.key === 'Backspace' || e.key === 'Delete' || e.key === '0') {
+          sfx.init(); handleErase();
+        } else if (e.key.toLowerCase() === 'n') {
+          document.getElementById('btn-note').click();
+        } else if (e.key.toLowerCase() === 'z' && (e.ctrlKey || e.metaKey || !e.shiftKey)) {
+          sfx.init(); handleUndo();
+        } else if (e.key.startsWith('Arrow')) {
+          e.preventDefault();
+          let sel = game.selected < 0 ? 0 : game.selected;
+          let r = Math.floor(sel / 9), c = sel % 9;
+          if (e.key === 'ArrowUp') r = (r + 8) % 9;
+          if (e.key === 'ArrowDown') r = (r + 1) % 9;
+          if (e.key === 'ArrowLeft') c = (c + 8) % 9;
+          if (e.key === 'ArrowRight') c = (c + 1) % 9;
+          game.selected = r * 9 + c;
+          renderBoard();
+        }
+      });
+
+      window.addEventListener('load', () => {
+        loadProfile();
+        applyStaticTranslations();
+      });
+    })();
+  </script>
+</body>
+</html>
